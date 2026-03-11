@@ -10,7 +10,7 @@ using json = nlohmann::json;
 AC_STATUS get_aircraft(Aircraft* aircraft, double threshold_km, const double ref_lat, const double ref_lon) {
 	cpr::Response ac_data = cpr::Get(cpr::Url("***REMOVED***/data/aircraft.json"), cpr::Timeout(5000));
 	if (ac_data.elapsed > 5) {
-		std::cerr << "TAR1090 error: " << "unreachable" << std::endl;
+                std::cerr << "ERROR: tar1090 is unreachable." << std::endl;
 		aircraft->status = TAR1090_DOWN;
 		return TAR1090_DOWN;
 	}
@@ -24,11 +24,12 @@ AC_STATUS get_aircraft(Aircraft* aircraft, double threshold_km, const double ref
 	catch (const std::exception& ex) {
 		//pfd::message("TAR1090 error", ex.what(), pfd::choice::ok, pfd::icon::error);
 		// This error gets triggered quite frequently due to malformed JSON files, no need to prompt it.
-		std::cerr << "aircraft.json error: " << ex.what() << std::endl;
-		aircraft->status = TAR1090_DOWN;
+		std::cerr << "ERROR from aircraft.json: " << ex.what() << std::endl;
+                aircraft->status = TAR1090_DOWN;
 		return TAR1090_DOWN;
 	} catch (...) {
-		pfd::message("aircraft.json error", "Unknown exception", pfd::choice::ok, pfd::icon::error);
+		pfd::message("aircraft.json error", "Unknown exception occured, even though it should have been caught. Hmmm.", pfd::choice::ok, pfd::icon::error);
+                std::cerr << "ERROR from aircraft.json: Unknown exception occured." << std::endl;
 		aircraft->status = TAR1090_DOWN;
 		return TAR1090_DOWN;
 	}
@@ -77,7 +78,10 @@ AC_STATUS get_aircraft(Aircraft* aircraft, double threshold_km, const double ref
 			break;
 		}
 		catch (...) {
-			pfd::message("aircraft.json error", "Unable to fetch some values for an aircraft, skipping...", pfd::choice::ok, pfd::icon::error);
+			// pfd::message("aircraft.json error", "Unable to fetch some values for an aircraft, skipping...", pfd::choice::ok, pfd::icon::error);
+                        // Errors frequently happen here, so just ignore them and continue.
+                        
+                        std::cerr << "ERROR from aircraft.json: Unable to fetch some values for an aircraft." << std::endl;
 		}
 	}
 
