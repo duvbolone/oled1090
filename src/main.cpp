@@ -4,25 +4,45 @@
 #include <chrono>
 #include <thread>
 
+#include <cpr/cpr.h>
+#include "nlohmann/json.hpp"
 #include <grpcpp/grpcpp.h>
 #include "plugin.grpc.pb.h"
 
 #include "aircraft.h"
 
-const double HOME_LAT = ***REMOVED***;
-const double HOME_LON = ***REMOVED***;
+using json = nlohmann::json;
+
+const double HOME_LAT      = ***REMOVED***;
+const double HOME_LON      = ***REMOVED***;
+const std::string HOME_AD  = "***REMOVED***";
+const int TA_FT            = 4500;
 
 const int CHECK_INTERVAL  = 15;
 const double DEFAULT_MAX_DISTANCE = 10; // km
 
-void set_display(plugin::EventData *event, Aircraft ac, bool clear = false) {
+const int QNH_CHECK_INTERVAL = 3600;
+
+void set_display(plugin::EventData *event, Aircraft ac, bool clear = false, int qnh = 1013) {
     plugin::Field cs_field;
     plugin::Field alt_field;    
     plugin::Field dis_field;
 
     if (!clear) {
+        std::string alt_string;
+        if (ac.baro_alt_ft < TA_FT) {
+            alt_string = std::to_string(static_cast<int>(ac.baro_alt_ft - (1013 - qnh)*30));
+            alt_string += " ft";
+        } else {
+            alt_string = "FL";
+            if (ac.baro_alt_ft < 10000) {
+                alt_string += "0";
+            }
+            alt_string += std::to_string(static_cast<int>(ac.baro_alt_ft / 100));
+        }
+
         cs_field.set_f_string(ac.callsign);
-        alt_field.set_f_float(ac.baro_alt_ft);
+        alt_field.set_f_string(alt_string);
         dis_field.set_f_float(ac.distance);
     }
     (*event->mutable_fields()->mutable_items())["callsign"] = cs_field;
@@ -53,6 +73,9 @@ int main(int argc, char** argv) {
     plugin::EventData event;
     event.set_name("OLED1090");
    
+    int qnh = 1013;
+    std::time_t last_qnh_update = 0;
+
     auto timeout = std::chrono::seconds(1);
     std::time_t now;
     std::time_t last_adsb_check = 0;
@@ -71,7 +94,28 @@ int main(int argc, char** argv) {
             t.join();        
     
             last_adsb_check = now;
+            std::cout << "Checking... " << ac.callsign << std::endl;
         }
+
+        if (now - last_qnh_update >= QNH_CHECK_INTERVAL) {
+            cpr::Response metar = cpr::Get(cpr::Url("https://aviationweather.gov/api/data/metar?ids=" + HOME_AD + "&format=json"), cpr::Timeout(5000));
+            if (metar.elapsed > 5) {
+                std::cerr << "Can't update QNH: avationweather.gov unreachable." << std::endl;
+            } else {
+                try {
+                    json metar_result;
+                    
+                    metar_result = json::parse(metar.text);
+                    qnh = metar_result[0]["altim"];
+                    last_qnh_update = now;
+                    std::cout << "New QNH: " << qnh << std::endl;
+                } catch (...) {
+                    std::cerr << "Can't update QNH: exception occured." << std::endl;
+                }
+            }
+        }
+
+        std::cout << "<3" << std::endl;
         
         plugin::Field clear_field;
         if (ac.status == SUCCESS) {
@@ -90,7 +134,7 @@ int main(int argc, char** argv) {
             ac.distance = 0;
         }
 
-        set_display(&event, ac);        
+        set_display(&event, ac, qnh);
         (*event.mutable_fields()->mutable_items())["clear"] = clear_field;
 
         plugin::EventResponse response;

@@ -56,8 +56,7 @@ local function oled1090()
     local cs_w = calc_w(#cs, font_size)
 
     local alt_fs_f = 0.75
-    local alt_string = string.format('%d', alt) .. " ft"
-    local alt_w = calc_w(#alt_string, alt_fs_f*font_size)
+    local alt_w = calc_w(#alt, alt_fs_f*font_size)
 
     local dis_fs_f = 0.6
     local dis_string = string.format('%.1f', dis) .. " km"
