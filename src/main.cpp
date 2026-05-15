@@ -23,28 +23,26 @@ const double DEFAULT_MAX_DISTANCE = 10; // km
 
 const int QNH_CHECK_INTERVAL = 3600;
 
-void set_display(plugin::EventData *event, Aircraft ac, bool clear = false, int qnh = 1013) {
+void set_display(plugin::EventData *event, Aircraft ac, int qnh = 1013) {
     plugin::Field cs_field;
-    plugin::Field alt_field;    
+    plugin::Field alt_field; 
     plugin::Field dis_field;
 
-    if (!clear) {
-        std::string alt_string;
-        if (ac.baro_alt_ft < TA_FT) {
-            alt_string = std::to_string(static_cast<int>(ac.baro_alt_ft - (1013 - qnh)*30));
-            alt_string += " ft";
-        } else {
-            alt_string = "FL";
-            if (ac.baro_alt_ft < 10000) {
-                alt_string += "0";
-            }
-            alt_string += std::to_string(static_cast<int>(ac.baro_alt_ft / 100));
+    std::string alt_string;
+    if (ac.baro_alt_ft < TA_FT) {
+        alt_string = std::to_string(static_cast<int>(ac.baro_alt_ft - (1013 - qnh)*30));
+        alt_string += " ft";
+    } else {
+        alt_string = "FL";
+        if (ac.baro_alt_ft < 10000) {
+            alt_string += "0";
         }
-
-        cs_field.set_f_string(ac.callsign);
-        alt_field.set_f_string(alt_string);
-        dis_field.set_f_float(ac.distance);
+        alt_string += std::to_string(static_cast<int>(ac.baro_alt_ft / 100));
     }
+
+    cs_field.set_f_string(ac.callsign);
+    alt_field.set_f_string(alt_string);
+    dis_field.set_f_float(ac.distance);
     (*event->mutable_fields()->mutable_items())["callsign"] = cs_field;
     (*event->mutable_fields()->mutable_items())["altitude"] = alt_field;
     (*event->mutable_fields()->mutable_items())["distance"] = dis_field;
@@ -94,13 +92,12 @@ int main(int argc, char** argv) {
             t.join();        
     
             last_adsb_check = now;
-            std::cout << "Checking... " << ac.callsign << std::endl;
         }
 
         if (now - last_qnh_update >= QNH_CHECK_INTERVAL) {
             cpr::Response metar = cpr::Get(cpr::Url("https://aviationweather.gov/api/data/metar?ids=" + HOME_AD + "&format=json"), cpr::Timeout(5000));
             if (metar.elapsed > 5) {
-                std::cerr << "Can't update QNH: avationweather.gov unreachable." << std::endl;
+                std::cerr << "Can't update QNH: aviationweather.gov unreachable." << std::endl;
             } else {
                 try {
                     json metar_result;
@@ -108,14 +105,13 @@ int main(int argc, char** argv) {
                     metar_result = json::parse(metar.text);
                     qnh = metar_result[0]["altim"];
                     last_qnh_update = now;
-                    std::cout << "New QNH: " << qnh << std::endl;
+    
+                    std::cout << "QNH updated: " << qnh << std::endl;
                 } catch (...) {
                     std::cerr << "Can't update QNH: exception occured." << std::endl;
                 }
             }
         }
-
-        std::cout << "<3" << std::endl;
         
         plugin::Field clear_field;
         if (ac.status == SUCCESS) {
