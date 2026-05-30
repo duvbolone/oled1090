@@ -40,42 +40,42 @@ AC_STATUS get_aircraft(Aircraft* aircraft, double threshold_km, const double ref
 		Aircraft new_ac;
 
 		try {
-			if (ac.contains("lat") && ac.contains("lon") && ac.contains("seen_pos") && ac.contains("alt_baro")) {
-				if (ac["seen_pos"] > 15) {
-					continue;
-				}
-
-				double distance = great_circle_distance(static_cast<double>(ac["lat"]), static_cast<double>(ac["lon"]), ref_lat, ref_lon);
-				double altitude_km = (static_cast<double>(ac["alt_baro"])) * 0.0003048;
-				double actual_distance = std::sqrt((distance * distance) + (altitude_km * altitude_km));
-
-				if (actual_distance > threshold_km) {
-				    continue;
-				} else {
-
+			if (ac.contains("lat") && ac.contains("lon") && ac.contains("alt_baro")) {
+                            if (ac.contains("seen_pos")) {
+                                if (ac["seen_pos"] > 15) {
+                                    continue;
                                 }
+                            }
 
-				new_ac.distance = distance;
+			    double distance = great_circle_distance(static_cast<double>(ac["lat"]), static_cast<double>(ac["lon"]), ref_lat, ref_lon);
+			    double altitude_km = (static_cast<double>(ac["alt_baro"])) * 0.0003048;
+			    double actual_distance = std::sqrt((distance * distance) + (altitude_km * altitude_km));                          
+
+
+			    if (actual_distance > threshold_km) {
+			        continue;
+			    }
+
+    			    new_ac.distance = actual_distance;
 			}
 			else {
-				continue;
+			    continue;
 			}
 
 			if (ac.contains("flight")) {
-				new_ac.callsign = ac["flight"];
+			    new_ac.callsign = ac["flight"];
 			}
 			// very unlikely that this ever false
 			else if (ac.contains("hex")) {
-				new_ac.callsign = ac["hex"];
+			    new_ac.callsign = ac["hex"];
 			}
 			else {
-				new_ac.callsign = "N/A";
+			    new_ac.callsign = "N/A";
 			}
 
 			new_ac.baro_alt_ft = ac["alt_baro"];
 
 			nearest_ac.push_back(new_ac);
-			break;
 		}
 		catch (...) {
 			// pfd::message("aircraft.json error", "Unable to fetch some values for an aircraft, skipping...", pfd::choice::ok, pfd::icon::error);
