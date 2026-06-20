@@ -45,6 +45,8 @@ AC_STATUS get_aircraft(Aircraft* aircraft, double threshold_km, const double ref
                                 if (ac["seen_pos"] > 15) {
                                     continue;
                                 }
+                            } else {
+                                continue;
                             }
 
 			    double distance = great_circle_distance(static_cast<double>(ac["lat"]), static_cast<double>(ac["lon"]), ref_lat, ref_lon);
