@@ -2,7 +2,7 @@
 #define __AIRCRAFT_H__
 enum AC_STATUS {
 	SUCCESS = 0,
-	TAR1090_DOWN = 1,
+	SOURCE_DOWN = 1,
 	NO_AIRCRAFT_FOUND = 2,
 	UNKNOWN = 3,
 };

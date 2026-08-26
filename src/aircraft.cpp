@@ -1,4 +1,4 @@
-#include <cpr/cpr.h>
+#include <fstream>
 #include "nlohmann/json.hpp"
 #include "portable-file-dialogs.h"
 
@@ -8,30 +8,29 @@
 using json = nlohmann::json;
 
 AC_STATUS get_aircraft(Aircraft* aircraft, double threshold_km, const double ref_lat, const double ref_lon) {
-	cpr::Response ac_data = cpr::Get(cpr::Url("***REMOVED***/data/aircraft.json"), cpr::Timeout(5000));
-	if (ac_data.elapsed > 5) {
-                std::cerr << "ERROR: tar1090 is unreachable." << std::endl;
-		aircraft->status = TAR1090_DOWN;
-		return TAR1090_DOWN;
-	}
-	
+        std::ifstream f("/run/readsb/aircraft.json");
+        if (!f.good()) {
+                std::cerr << "ERROR: stream is not good." << std::endl;
+                return SOURCE_DOWN;
+        }
+
 	json json_data;
 	json all_aircraft;
 	try {
-		json_data = json::parse(ac_data.text);
+		json_data = json::parse(f);
 		all_aircraft = json_data["aircraft"];
 	}
 	catch (const std::exception& ex) {
-		//pfd::message("TAR1090 error", ex.what(), pfd::choice::ok, pfd::icon::error);
+		//pfd::message("SOURCE error", ex.what(), pfd::choice::ok, pfd::icon::error);
 		// This error gets triggered quite frequently due to malformed JSON files, no need to prompt it.
 		std::cerr << "ERROR from aircraft.json: " << ex.what() << std::endl;
-                aircraft->status = TAR1090_DOWN;
-		return TAR1090_DOWN;
+                aircraft->status = SOURCE_DOWN;
+		return SOURCE_DOWN;
 	} catch (...) {
 		pfd::message("aircraft.json error", "Unknown exception occured, even though it should have been caught. Hmmm.", pfd::choice::ok, pfd::icon::error);
                 std::cerr << "ERROR from aircraft.json: Unknown exception occured." << std::endl;
-		aircraft->status = TAR1090_DOWN;
-		return TAR1090_DOWN;
+		aircraft->status = SOURCE_DOWN;
+		return SOURCE_DOWN;
 	}
 
 	std::vector<Aircraft> nearest_ac;
@@ -67,7 +66,6 @@ AC_STATUS get_aircraft(Aircraft* aircraft, double threshold_km, const double ref
 			if (ac.contains("flight")) {
 			    new_ac.callsign = ac["flight"];
 			}
-			// very unlikely that this ever false
 			else if (ac.contains("hex")) {
 			    new_ac.callsign = ac["hex"];
 			}
@@ -79,11 +77,11 @@ AC_STATUS get_aircraft(Aircraft* aircraft, double threshold_km, const double ref
 
 			nearest_ac.push_back(new_ac);
 		}
-		catch (...) {
-			// pfd::message("aircraft.json error", "Unable to fetch some values for an aircraft, skipping...", pfd::choice::ok, pfd::icon::error);
-                        // Errors frequently happen here, so just ignore them and continue.
-                        
-                        std::cerr << "ERROR from aircraft.json: Unable to fetch some values for an aircraft." << std::endl;
+		catch (const std::exception& ex) {
+                    std::string addr = "unknown ICAO address";
+                    if (ac.contains("hex"))
+                        addr = ac["hex"];
+                    std::cerr << "ERROR from aircraft.json (" << addr << "): " << ex.what() << std::endl;
 		}
 	}
 
