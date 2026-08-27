@@ -2,6 +2,9 @@
 ## Usage
 This program is intended to be used through [OmniLED](https://github.com/llMBQll/OmniLED/).
 
+## Aircraft database
+The database is sourced from ADS-B Exchange. It can be downloaded [here](https://downloads.adsbexchange.com/downloads/basic-ac-db.json.gz). [`create_database.py`](create_database.py) can be used to create the required `aircraft_types.json`.
+
 ## OmniLED recommended configuration
 ### `applications.lua`
 The second number is the maximum distance.
@@ -36,17 +39,19 @@ hid_device {
 ```lua
 local function oled1090()
     local function calc_w(l, fs)
-        return math.floor(l * (fs*0.5))
+        return math.floor(l * (fs*0.53))
     end
     
     local cs = OLED1090.callsign
+    local icao_type = OLED1090.icao_type
     local dis = OLED1090.distance
     local alt = OLED1090.altitude
 
     if OLED1090.clear then
         cs = ""
+        icao_type = ""
         dis = 0
-        alt = 0
+        alt = ""
     end
 
 
@@ -54,6 +59,9 @@ local function oled1090()
     local padding = 3
 
     local cs_w = calc_w(#cs, font_size)
+
+    local t_f = 0.6
+    local t_w = calc_w(#icao_type, t_f*font_size)
 
     local alt_fs_f = 0.75
     local alt_w = calc_w(#alt, alt_fs_f*font_size)
@@ -64,8 +72,9 @@ local function oled1090()
     local dis_w = calc_w(#dis_string, dis_fs_f*font_size)
 
     if cs == "" then
+        icao_type = ""
         dis_string = ""
-        alt_string = ""
+        alt = ""
     end
 
     return {
@@ -74,10 +83,16 @@ local function oled1090()
                 text = cs,
                 font_size = FontSize.Value(font_size),
                 position = { x = padding, y = padding },
-                size = { width = SCREEN.Width, height = font_size }
+                size = { width = cs_w, height = font_size }
             },
             Widget.Text {
-                text = alt_string,
+                text = icao_type,
+                font_size = FontSize.Value(font_size*t_f),
+                position = { x = 2*padding + cs_w, y = padding },
+                size = { width = t_w + padding, height = font_size*t_f }
+            },
+            Widget.Text {
+                text = alt,
                 font_size = FontSize.Value(font_size*alt_fs_f),
                 position = { x = padding, y = padding + font_size },
                 size = { width = SCREEN.Width * 3/5, height = font_size * alt_fs_f }
@@ -92,7 +107,6 @@ local function oled1090()
         duration = 1000
     }
 end
-
 
 SCREEN_BUILDER
     :new('SteelSeries Apex 7')

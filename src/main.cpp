@@ -25,6 +25,7 @@ const int QNH_CHECK_INTERVAL = 3600;
 
 void set_display(plugin::EventData *event, Aircraft ac, int qnh = 1013) {
     plugin::Field cs_field;
+    plugin::Field type_field;
     plugin::Field alt_field; 
     plugin::Field dis_field;
 
@@ -41,9 +42,11 @@ void set_display(plugin::EventData *event, Aircraft ac, int qnh = 1013) {
     }
 
     cs_field.set_f_string(ac.callsign);
+    type_field.set_f_string(ac.icao_type);
     alt_field.set_f_string(alt_string);
     dis_field.set_f_float(ac.distance);
     (*event->mutable_fields()->mutable_items())["callsign"] = cs_field;
+    (*event->mutable_fields()->mutable_items())["icao_type"] = type_field;
     (*event->mutable_fields()->mutable_items())["altitude"] = alt_field;
     (*event->mutable_fields()->mutable_items())["distance"] = dis_field;
 }
@@ -74,7 +77,7 @@ int main(int argc, char** argv) {
     int qnh = 1013;
     std::time_t last_qnh_update = 0;
 
-    auto timeout = std::chrono::seconds(1);
+    auto timeout = std::chrono::seconds(0);
     std::time_t now;
     std::time_t last_adsb_check = 0;
     bool is_tracking = false;
@@ -125,7 +128,8 @@ int main(int argc, char** argv) {
            
             // all fields have to be set for OmniLED to handle
             // it correctly. 
-            ac.callsign = "N/A";
+            ac.callsign = "";
+            ac.icao_type = "";
             ac.baro_alt_ft = 1;
             ac.distance = 0;
         }

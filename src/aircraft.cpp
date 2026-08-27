@@ -11,6 +11,7 @@ AC_STATUS get_aircraft(Aircraft* aircraft, double threshold_km, const double ref
         std::ifstream f("/run/readsb/aircraft.json");
         if (!f.good()) {
                 std::cerr << "ERROR: stream is not good." << std::endl;
+                aircraft->status = SOURCE_DOWN;
                 return SOURCE_DOWN;
         }
 
@@ -32,6 +33,8 @@ AC_STATUS get_aircraft(Aircraft* aircraft, double threshold_km, const double ref
 		aircraft->status = SOURCE_DOWN;
 		return SOURCE_DOWN;
 	}
+
+        f.close();
 
 	std::vector<Aircraft> nearest_ac;
 	
@@ -63,11 +66,14 @@ AC_STATUS get_aircraft(Aircraft* aircraft, double threshold_km, const double ref
 			    continue;
 			}
 
+                        if (ac.contains("hex"))
+                            new_ac.hex = ac["hex"];
+
 			if (ac.contains("flight")) {
 			    new_ac.callsign = ac["flight"];
 			}
 			else if (ac.contains("hex")) {
-			    new_ac.callsign = ac["hex"];
+			    new_ac.callsign = new_ac.hex;
 			}
 			else {
 			    new_ac.callsign = "N/A";
@@ -103,6 +109,16 @@ AC_STATUS get_aircraft(Aircraft* aircraft, double threshold_km, const double ref
 	}
 	*aircraft = nearest_ac[most_close];
 	aircraft->status = SUCCESS;
+        std::ifstream types_f("***REMOVED***oled1090/aircraft_types.json");
+        if (types_f.good()) {
+            try {
+                json types = json::parse(types_f);
+                aircraft->icao_type = types[nearest_ac[most_close].hex];
+            } catch (const std::exception& ex) {
+                std::cerr << "ERROR when getting aircraft type:" << ex.what() << std::endl;
+            }
+        }
+        types_f.close();
 	
 	return SUCCESS;
 }
