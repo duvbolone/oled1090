@@ -23,22 +23,27 @@ const double DEFAULT_MAX_DISTANCE = 10; // km
 
 const int QNH_CHECK_INTERVAL = 3600;
 
-void set_display(plugin::EventData *event, Aircraft ac, int qnh = 1013) {
+void set_display(plugin::EventData *event, Aircraft ac, int qnh = 1013, bool show_speed = false) {
     plugin::Field cs_field;
     plugin::Field type_field;
     plugin::Field alt_field; 
     plugin::Field dis_field;
 
     std::string alt_string;
-    if (ac.baro_alt_ft < TA_FT) {
-        alt_string = std::to_string(static_cast<int>(ac.baro_alt_ft - (1013 - qnh)*30));
-        alt_string += " ft";
+    if (show_speed) {
+        alt_string = std::to_string(static_cast<int>(std::round(ac.gs)));
+        alt_string += " kt";
     } else {
-        alt_string = "FL";
-        if (ac.baro_alt_ft < 10000) {
-            alt_string += "0";
+        if (ac.baro_alt_ft < TA_FT) {
+            alt_string = std::to_string(static_cast<int>(ac.baro_alt_ft - (1013 - qnh)*30));
+            alt_string += " ft";
+        } else {
+            alt_string = "FL";
+            if (ac.baro_alt_ft < 10000) {
+                alt_string += "0";
+            }
+            alt_string += std::to_string(static_cast<int>(ac.baro_alt_ft / 100));
         }
-        alt_string += std::to_string(static_cast<int>(ac.baro_alt_ft / 100));
     }
 
     cs_field.set_f_string(ac.callsign);
@@ -81,6 +86,7 @@ int main(int argc, char** argv) {
     std::time_t now;
     std::time_t last_adsb_check = 0;
     bool is_tracking = false;
+    bool show_speed = false;
 
     while (true) {
         std::this_thread::sleep_for(timeout);
@@ -89,10 +95,11 @@ int main(int argc, char** argv) {
         
         Aircraft ac;
 
-        if (now - last_adsb_check >= CHECK_INTERVAL || (now - last_adsb_check >= 3 && is_tracking)) {
+        if (now - last_adsb_check >= CHECK_INTERVAL || (now - last_adsb_check >= 1 && is_tracking)) {
             std::thread t(get_aircraft, &ac, max_distance, HOME_LAT, HOME_LON);
             while (ac.status == UNKNOWN) {}
-            t.join();        
+            t.join();
+            show_speed = !show_speed;
     
             last_adsb_check = now;
         }
@@ -119,7 +126,7 @@ int main(int argc, char** argv) {
         plugin::Field clear_field;
         if (ac.status == SUCCESS) {
             clear_field.set_f_bool(false);
-            timeout = std::chrono::seconds(5);
+            timeout = std::chrono::seconds(1);
             is_tracking = true;
         } else {
             clear_field.set_f_bool(true);
@@ -134,7 +141,7 @@ int main(int argc, char** argv) {
             ac.distance = 0;
         }
 
-        set_display(&event, ac, qnh);
+        set_display(&event, ac, qnh, show_speed);
         (*event.mutable_fields()->mutable_items())["clear"] = clear_field;
 
         plugin::EventResponse response;

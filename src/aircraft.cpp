@@ -80,6 +80,9 @@ AC_STATUS get_aircraft(Aircraft* aircraft, double threshold_km, const double ref
 			}
 
 			new_ac.baro_alt_ft = ac["alt_baro"];
+                        if (ac.contains("gs")) {
+                            new_ac.gs = ac["gs"];
+                        }
 
 			nearest_ac.push_back(new_ac);
 		}
