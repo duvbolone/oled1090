@@ -144,7 +144,7 @@ int main(int argc, char** argv) {
     if (not args["ac-types-path"].empty()) {
         ac_types_path = args["ac-types-path"];
     } else {
-        std::cout << "WARNING: no --ac-type-path passed, will not show aircraf types." << std::endl;
+        std::cout << "WARNING: no --ac-types-path passed, will not show aircraf types." << std::endl;
     }
 
     std::unique_ptr<plugin::Plugin::Stub> stub =
