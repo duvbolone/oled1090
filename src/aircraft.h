@@ -1,8 +1,9 @@
 #ifndef __AIRCRAFT_H__
 #define __AIRCRAFT_H__
+
 enum AC_STATUS {
 	SUCCESS = 0,
-	SOURCE_DOWN = 1,
+	BACKEND_DOWN = 1,
 	NO_AIRCRAFT_FOUND = 2,
 	UNKNOWN = 3,
 };
@@ -10,14 +11,25 @@ enum AC_STATUS {
 struct Aircraft {
 	std::string callsign;
 	double baro_alt_ft;
-        float gs;
+    float gs;
 	std::string icao_type;
-        std::string hex;
+    std::string hex;
 	double lat;
 	double lon;
 	double distance;
 	AC_STATUS status = UNKNOWN;
 };
 
-AC_STATUS get_aircraft(Aircraft* aircraft, double threshold_km, const double ref_lat, const double ref_lon);
+class Backend {
+public:
+	std::string path = "";
+	double ref_lat = 0;
+	double ref_lon = 0;
+	double threshold_km = 10;
+	virtual AC_STATUS get_nearest_ac(std::vector<Aircraft>* nearest_ac) = 0;
+
+	virtual ~Backend() = default;
+};
+
+AC_STATUS get_aircraft(Aircraft* aircraft, Backend *backend, const std::string ac_types_path);
 #endif

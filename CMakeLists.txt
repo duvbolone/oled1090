@@ -62,7 +62,10 @@ target_link_libraries(hw_grpc_proto
   ${_GRPC_GRPCPP}
   ${_PROTOBUF_LIBPROTOBUF})
 
-file(GLOB SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp")
+file(GLOB SOURCES_MAIN "${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp")
+file(GLOB SOURCES_BACKENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/backends/*.cpp")
+
+set(SOURCES ${SOURCES_MAIN} ${SOURCES_BACKENDS})
 add_executable(oled1090 ${SOURCES})
 target_link_libraries(oled1090
     hw_grpc_proto

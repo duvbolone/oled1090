@@ -10,6 +10,7 @@
 #include "plugin.grpc.pb.h"
 
 #include "aircraft.h"
+#include "backends/readsb.h"
 
 using json = nlohmann::json;
 
@@ -90,8 +91,10 @@ int main(int argc, char** argv) {
     fill_umap(&args, argc, argv);
 
     std::string host = args["host"];
-    if (host.empty())
-        std::cerr << "--host=HOST is required." << std::endl;
+    if (host.empty()) {
+        std::cerr << "ERROR: --host=HOST is required." << std::endl;
+        return 1;
+    }
 
     auto channel = grpc::CreateChannel(
         host,
@@ -114,6 +117,35 @@ int main(int argc, char** argv) {
     set_double_arg("trans-alt", &transition_alt, &args);
     if (not args["ad"].empty())
         ad = args["ad"];
+
+    std::string backend_name = "readsb";
+    if (not args["backend"].empty())
+        backend_name = args["backend"];
+
+    std::unique_ptr<Backend> backend;
+    if (backend_name == "readsb") {
+        backend = std::make_unique<ReadsbBackend>();
+        if (not args["readsb-path"].empty()) {
+            backend->path = args["readsb-path"];
+        } else {
+            backend->path = "/run/readsb/aircraft.json";
+        }
+        std::cout << "Using readsb (" << backend->path << ") as the backend." << std::endl;
+    } else {
+        std::cerr << "ERROR: unknown backend '" << backend_name << "'." << std::endl;
+        return 1;
+    }
+
+    backend->ref_lat = lat;
+    backend->ref_lon = lon;
+    backend->threshold_km = max_distance;
+
+    std::string ac_types_path;
+    if (not args["ac-types-path"].empty()) {
+        ac_types_path = args["ac-types-path"];
+    } else {
+        std::cout << "WARNING: no --ac-type-path passed, will not show aircraf types." << std::endl;
+    }
 
     std::unique_ptr<plugin::Plugin::Stub> stub =
         plugin::Plugin::NewStub(channel);
@@ -138,7 +170,7 @@ int main(int argc, char** argv) {
         Aircraft ac;
 
         if (now - last_adsb_check >= adsb_check_interval || (now - last_adsb_check >= 1 && is_tracking)) {
-            std::thread t(get_aircraft, &ac, max_distance, lat, lon);
+            std::thread t(get_aircraft, &ac, backend.get(), ac_types_path);
             while (ac.status == UNKNOWN) {}
             t.join();
             show_speed = !show_speed;
@@ -153,7 +185,7 @@ int main(int argc, char** argv) {
             } else {
                 try {
                     json metar_result;
-                    
+                        
                     metar_result = json::parse(metar.text);
                     qnh = metar_result[0]["altim"];
                     last_qnh_update = now;

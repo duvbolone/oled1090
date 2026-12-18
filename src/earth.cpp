@@ -1,3 +1,5 @@
+#include <cmath>
+
 #include "earth.h"
 
 double hav(double x) {
