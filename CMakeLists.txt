@@ -19,7 +19,7 @@ endif()
 include(FetchContent)
 set(CPR_CURL_USE_LIBPSL OFF)
 FetchContent_Declare(cpr GIT_REPOSITORY https://github.com/libcpr/cpr.git
-                         GIT_TAG 1.14.1)
+                         GIT_TAG 1.15.1)
 FetchContent_MakeAvailable(cpr)
 
 find_package(gRPC CONFIG REQUIRED)

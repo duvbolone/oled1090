@@ -13,17 +13,7 @@
 
 using json = nlohmann::json;
 
-const double HOME_LAT      = ***REMOVED***;
-const double HOME_LON      = ***REMOVED***;
-const std::string HOME_AD  = "***REMOVED***";
-const int TA_FT            = 4500;
-
-const int CHECK_INTERVAL  = 15;
-const double DEFAULT_MAX_DISTANCE = 10; // km
-
-const int QNH_CHECK_INTERVAL = 3600;
-
-void set_display(plugin::EventData *event, Aircraft ac, int qnh = 1013, bool show_speed = false) {
+void set_display(plugin::EventData *event, Aircraft ac, int qnh = 1013, bool show_speed = false, double trans_alt = 5000) {
     plugin::Field cs_field;
     plugin::Field type_field;
     plugin::Field alt_field; 
@@ -34,7 +24,7 @@ void set_display(plugin::EventData *event, Aircraft ac, int qnh = 1013, bool sho
         alt_string = std::to_string(static_cast<int>(std::round(ac.gs)));
         alt_string += " kt";
     } else {
-        if (ac.baro_alt_ft < TA_FT) {
+        if (ac.baro_alt_ft < trans_alt) {
             alt_string = std::to_string(static_cast<int>(ac.baro_alt_ft - (1013 - qnh)*30));
             alt_string += " ft";
         } else {
@@ -56,22 +46,74 @@ void set_display(plugin::EventData *event, Aircraft ac, int qnh = 1013, bool sho
     (*event->mutable_fields()->mutable_items())["distance"] = dis_field;
 }
 
-int main(int argc, char** argv) {
-    if (argc <= 1) {
-        std::cerr << "A server address of OmniLED (e.g. localhost:45000) is required." << std::endl;
-        return 1;
+void fill_umap(std::unordered_map<std::string, std::string>*map, int argc, char **argv) {
+    for (int i = 1; i < argc; i++) {
+        std::string arg = argv[i];
+        if (arg.length() <= 2) {
+            continue;
+        }
+        if (arg[0] != '-' && arg[1] != '-') {
+            continue;
+        }
+
+        std::string name;
+        std::string value;
+        bool reading_value = false;
+        for (long unsigned int j = 2; j < arg.length(); j++) {
+            if (arg[j] == '=') {
+                reading_value = true;
+                continue;
+            }
+
+            if (reading_value)
+                value += arg[j];
+            else
+                name += arg[j];
+        }
+
+        (*map)[name] = value;
     }
-    std::string host;
-    host = argv[1];
+}
+
+void set_double_arg(const std::string arg, double *var, std::unordered_map<std::string, std::string> *args) {
+    if (not (*args)[arg].empty()) {
+        try {
+            *var = std::stod((*args)[arg]);
+        } catch (std::exception) {
+            std::cerr << "invalid " << arg << ", using default " << (*args)[arg] << std::endl;
+        }
+    }
+}
+
+int main(int argc, char** argv) {
+    std::unordered_map<std::string, std::string> args;
+    fill_umap(&args, argc, argv);
+
+    std::string host = args["host"];
+    if (host.empty())
+        std::cerr << "--host=HOST is required." << std::endl;
+
     auto channel = grpc::CreateChannel(
         host,
         grpc::InsecureChannelCredentials()
     );
 
-    double max_distance = DEFAULT_MAX_DISTANCE;
-    if (argc > 2) {
-        max_distance = std::atoi(argv[2]);
-    }
+    double max_distance = 15;
+    double adsb_check_interval = 15;
+    double qnh_check_interval = 7200;
+    set_double_arg("max-distance", &max_distance, &args);
+    set_double_arg("adsb-check-int", &adsb_check_interval, &args);
+    set_double_arg("qnh-check-int", &qnh_check_interval, &args);
+
+    double lat = 49.0097;
+    double lon = 2.5478;
+    std::string ad = "LFPG";
+    double transition_alt = 5000;
+    set_double_arg("lat", &lat, &args);
+    set_double_arg("lon", &lon, &args);
+    set_double_arg("trans-alt", &transition_alt, &args);
+    if (not args["ad"].empty())
+        ad = args["ad"];
 
     std::unique_ptr<plugin::Plugin::Stub> stub =
         plugin::Plugin::NewStub(channel);
@@ -95,8 +137,8 @@ int main(int argc, char** argv) {
         
         Aircraft ac;
 
-        if (now - last_adsb_check >= CHECK_INTERVAL || (now - last_adsb_check >= 1 && is_tracking)) {
-            std::thread t(get_aircraft, &ac, max_distance, HOME_LAT, HOME_LON);
+        if (now - last_adsb_check >= adsb_check_interval || (now - last_adsb_check >= 1 && is_tracking)) {
+            std::thread t(get_aircraft, &ac, max_distance, lat, lon);
             while (ac.status == UNKNOWN) {}
             t.join();
             show_speed = !show_speed;
@@ -104,8 +146,8 @@ int main(int argc, char** argv) {
             last_adsb_check = now;
         }
 
-        if (now - last_qnh_update >= QNH_CHECK_INTERVAL) {
-            cpr::Response metar = cpr::Get(cpr::Url("https://aviationweather.gov/api/data/metar?ids=" + HOME_AD + "&format=json"), cpr::Timeout(5000));
+        if (now - last_qnh_update >= qnh_check_interval) {
+            cpr::Response metar = cpr::Get(cpr::Url("https://aviationweather.gov/api/data/metar?ids=" + ad + "&format=json"), cpr::Timeout(5000));
             if (metar.elapsed > 5) {
                 std::cerr << "Can't update QNH: aviationweather.gov unreachable." << std::endl;
             } else {
@@ -130,7 +172,7 @@ int main(int argc, char** argv) {
             is_tracking = true;
         } else {
             clear_field.set_f_bool(true);
-            timeout = std::chrono::seconds(CHECK_INTERVAL - 1);
+            timeout = std::chrono::seconds(static_cast<int>(adsb_check_interval) - 1);
             is_tracking = false;
            
             // all fields have to be set for OmniLED to handle
@@ -141,7 +183,7 @@ int main(int argc, char** argv) {
             ac.distance = 0;
         }
 
-        set_display(&event, ac, qnh, show_speed);
+        set_display(&event, ac, qnh, show_speed, transition_alt);
         (*event.mutable_fields()->mutable_items())["clear"] = clear_field;
 
         plugin::EventResponse response;
@@ -156,5 +198,5 @@ int main(int argc, char** argv) {
         }
     }
 
-    return 0;
+  return 0;
 }
