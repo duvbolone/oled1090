@@ -31,12 +31,6 @@ for i, line in enumerate(dbf.readlines()):
     if t in ["GLID", "ZZZZ", "BALL", "ULAC", "DRON", "GND"]:
         useless += 1
         continue
-
-#    if ac_types.get(t):
-#        ac_types[t] += 1
-#    else:
-#        ac_types[t] = 1
-
  
     if db.get(decoded["icao"]):
         dupes += 1
@@ -45,16 +39,6 @@ for i, line in enumerate(dbf.readlines()):
 
 dbf.close()
 
-# ac_types_l = list()
-# for ac,n in ac_types.items():
-#     ac_types_l.append((ac, n))
-# ac_types_l.sort(key=lambda x: x[1], reverse=True)
-# print("Common types:")
-# for i, t in enumerate(ac_types_l):
-#     if i + 1 > 30:
-#         break
-#     print(i + 1, t)
-
 with open("aircraft_types.json", "w") as f:
     f.write(json.dumps(db))
 
@@ -62,13 +46,13 @@ with open("aircraft_types.json", "w") as f:
 def handle_number(n):
     s = str()
     if n <= 5000:
-        s = str(n)
+        s = f"\033[1m{n}\033[0m"
     elif n < 10**6:
-        s = f"{round(n/1000, 1)} * 10^3"
+        s = f"\033[1m{round(n/1000, 1)} thousand\033[0m"
     elif n < 10**9:
-        s = f"{round(n/10**6, 1)} * 10^6"
+        s = f"\033[1m{round(n/10**6, 1)} million\033[0m"
     else:
-        s = f"{round(n/10**9, 1)} * 10^9"
+        s = f"\033[1m{round(n/10**9, 1)} billion\033[0m"
 
     return s
 
