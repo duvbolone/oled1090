@@ -2,7 +2,7 @@
 Shows the aircraft closest to you on your SteelSeries OLED screen through [OmniLED](https://github.com/llMBQll/OmniLED/).
 
 ## Usage
-The following command line arguments can be passed to the program, for example in [`applications.lua`](/applications.lua). **All arguments are in the form of `--key=value`.**
+The following command line arguments can be passed to the program, for example in [`applications.lua`](omniled/applications.lua). **All arguments are in the form of `--key=value`.**
 
 | Name     | Description             | Default |
 | -------- | ----------------------- | ------- |
@@ -25,4 +25,4 @@ The following command line arguments can be passed to the program, for example i
 The database is sourced from ADS-B Exchange. It can be downloaded [here](https://downloads.adsbexchange.com/downloads/basic-ac-db.json.gz). [`create_database.py`](create_database.py) can be used to create the required `aircraft_types.json`.
 
 ## OmniLED recommended configuration
-See [omniled](/omniled) for the files in OmniLED's config directory. Obiviously adapt them to the actual device you have and the command line arguments you want.
+See [omniled](omniled) for the files in OmniLED's config directory. Obiviously adapt them to the actual device you have and the command line arguments you want.
