@@ -25,4 +25,4 @@ The following command line arguments can be passed to the program, for example i
 The database is sourced from ADS-B Exchange. It can be downloaded [here](https://downloads.adsbexchange.com/downloads/basic-ac-db.json.gz). [`create_database.py`](create_database.py) can be used to create the required `aircraft_types.json`.
 
 ## OmniLED recommended configuration
-See [omniled](omniled) for the files in OmniLED's config directory. Obiviously adapt them to the actual device you have and the command line arguments you want.
+See [omniled](omniled) for the files in OmniLED's config directory. Obviously adapt them to the actual device you have and the command line arguments you want.
