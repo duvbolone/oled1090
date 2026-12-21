@@ -1,4 +1,5 @@
 #include <fstream>
+#include <sstream>
 #include <cpr/cpr.h>
 #include "nlohmann/json.hpp"
 #include "portable-file-dialogs.h"
@@ -14,22 +15,25 @@ AC_STATUS AdsbfiBackend::get_nearest_ac(std::vector<Aircraft>* nearest_ac) {
     }
 
     if (tries >= 3)
-        return BACKEND_DOWN
+        return BACKEND_DOWN;
 
     float lat = std::round(ref_lat*100)/100;
     float lon = std::round(ref_lon*100)/100;
     float dist = std::ceil(threshold_km / 1.852); // dist has to be in NM.
-    std::string url = std::format(
-        "https://opendata.adsb.fi/api/v3/lat/{}/lon/{}/dist/{}",
-        lat, lon, dist
-    );
-    cpr::Response r = cpr::Get(cpr::Url(url), cpr::Timeout(3000));
+    // https://opendata.adsb.fi/api/v3/lat/$lat/lon/$lon/dist/$dist
+    std::stringstream url;
+    url << "https://opendata.adsb.fi/api/v3/lat/";
+    url << lat;
+    url << "/lon/";
+    url << lon;
+    url << "/dist/";
+    url << dist;
+    cpr::Response r = cpr::Get(cpr::Url(url.str()), cpr::Timeout(3000));
     if (r.status_code != 200) {
-        std::cout << std::format("WARNING from adsbfi: invalid request (status code {}), waiting and trying again, try {} of {}",
-            r.status_code, tries, 3) << std::endl;
+        std::cout << "WARNING from adsbfi: invalid request (status code" << r.status_code << "), waiting and trying again, try" << tries << " of 3" << std::endl;
         last_req_invalid = true;
         return BACKEND_DOWN;
-    else if {r.elapsed > 3} {
+    } else if (r.elapsed > 3) {
         std::cout << "WARNING from adsbfi: timeout (3s) exceeded" << std::endl;
         return BACKEND_DOWN;
     } else {
@@ -37,13 +41,19 @@ AC_STATUS AdsbfiBackend::get_nearest_ac(std::vector<Aircraft>* nearest_ac) {
         tries = 0;
     }
 
+    json aircraft;
     try {
-        json aircraft = json::parse(r);
+        aircraft = json::parse(r.text);
     } catch (const std::exception &ex) {
         std::cerr << "ERROR from adsbfi: exception occured: " << ex.what() << std::endl;
     }
 
-    for (json ac : all_aircraft) {
+    if (!aircraft.contains("ac")) {
+        std::cerr << "ERROR from adsbfi: invalid json in response" << std::endl;
+        return BACKEND_DOWN;
+    }
+
+    for (json ac : aircraft["ac"]) {
     	Aircraft new_ac;
     	try {
     		if (ac["lat"].is_number() && ac["lon"].is_number() && ac["alt_baro"].is_number()) {
@@ -95,4 +105,6 @@ AC_STATUS AdsbfiBackend::get_nearest_ac(std::vector<Aircraft>* nearest_ac) {
     		std::cerr << "ERROR from adsbfi (" << addr << "): " << ex.what() << std::endl;
     	}
     }
+
+    return SUCCESS;
 }

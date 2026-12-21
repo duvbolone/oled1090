@@ -11,6 +11,7 @@
 
 #include "aircraft.h"
 #include "backends/readsb.h"
+#include "backends/adsbfi.h"
 
 using json = nlohmann::json;
 
@@ -131,6 +132,9 @@ int main(int argc, char** argv) {
             backend->path = "/run/readsb/aircraft.json";
         }
         std::cout << "Using readsb (" << backend->path << ") as the backend." << std::endl;
+    } else if (backend_name == "adsbfi") {
+        backend = std::make_unique<AdsbfiBackend>();
+        std::cout << "Using https://adsb.fi/ as the backend." << std::endl;
     } else {
         std::cerr << "ERROR: unknown backend '" << backend_name << "'." << std::endl;
         return 1;
