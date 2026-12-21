@@ -134,6 +134,8 @@ int main(int argc, char** argv) {
         std::cout << "Using readsb (" << backend->path << ") as the backend." << std::endl;
     } else if (backend_name == "adsbfi") {
         backend = std::make_unique<AdsbfiBackend>();
+        backend->should_limit = true;
+
         std::cout << "Using https://adsb.fi/ as the backend." << std::endl;
     } else {
         std::cerr << "ERROR: unknown backend '" << backend_name << "'." << std::endl;
@@ -204,7 +206,11 @@ int main(int argc, char** argv) {
         plugin::Field clear_field;
         if (ac.status == SUCCESS) {
             clear_field.set_f_bool(false);
-            timeout = std::chrono::seconds(1);
+            if (backend->should_limit) {
+                timeout = std::chrono::seconds(3);
+            } else {
+                timeout = std::chrono::seconds(1);
+            }
             is_tracking = true;
         } else {
             clear_field.set_f_bool(true);
