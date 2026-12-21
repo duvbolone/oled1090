@@ -35,8 +35,8 @@ AC_STATUS ReadsbBackend::get_nearest_ac(std::vector<Aircraft>* nearest_ac) {
 	for (json ac : all_aircraft) {
 		Aircraft new_ac;
 		try {
-			if (ac.contains("lat") && ac.contains("lon") && ac.contains("alt_baro")) {
-				if (ac.contains("seen_pos")) {
+			if (ac["lat"].is_number() && ac["lon"].is_number() && ac["alt_baro"].is_number()) {
+				if (ac["seen_pos"].is_number()) {
 					if (ac["seen_pos"] > 15) {
 						continue;
 					}
@@ -59,13 +59,13 @@ AC_STATUS ReadsbBackend::get_nearest_ac(std::vector<Aircraft>* nearest_ac) {
 			    continue;
 			}
 
-			if (ac.contains("hex"))
-				new_ac.hex = ac["hex"];
+			if (ac["hex"].is_string())
+			    new_ac.hex = ac["hex"];
 
-			if (ac.contains("flight")) {
+			if (ac["flight"].is_string()) {
 			    new_ac.callsign = ac["flight"];
 			}
-			else if (ac.contains("hex")) {
+			else if (ac["hex"].is_string()) {
 			    new_ac.callsign = new_ac.hex;
 			}
 			else {
@@ -73,7 +73,7 @@ AC_STATUS ReadsbBackend::get_nearest_ac(std::vector<Aircraft>* nearest_ac) {
 			}
 
 			new_ac.baro_alt_ft = ac["alt_baro"];
-			if (ac.contains("gs")) {
+			if (ac["gs"].is_number()) {
 				new_ac.gs = ac["gs"];
 			}
 
@@ -81,7 +81,7 @@ AC_STATUS ReadsbBackend::get_nearest_ac(std::vector<Aircraft>* nearest_ac) {
 		}
 		catch (const std::exception& ex) {
 			std::string addr = "unknown ICAO address";
-			if (ac.contains("hex"))
+			if (ac["hex"].is_string())
 				addr = ac["hex"];
 			std::cerr << "ERROR from readsb aircraft.json (" << addr << "): " << ex.what() << std::endl;
 		}

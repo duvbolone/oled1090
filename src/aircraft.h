@@ -11,9 +11,9 @@ enum AC_STATUS {
 struct Aircraft {
 	std::string callsign;
 	double baro_alt_ft;
-    float gs;
+        float gs;
 	std::string icao_type;
-    std::string hex;
+        std::string hex;
 	double lat;
 	double lon;
 	double distance;
