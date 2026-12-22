@@ -26,6 +26,8 @@ public:
 	double ref_lat = 0;
 	double ref_lon = 0;
 	double threshold_km = 10;
+        bool should_limit = false;
+
 	virtual AC_STATUS get_nearest_ac(std::vector<Aircraft>* nearest_ac) = 0;
 
 	virtual ~Backend() = default;
