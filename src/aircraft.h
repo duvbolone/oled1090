@@ -1,6 +1,9 @@
 #ifndef SRC_AIRCRAFT_H_
 #define SRC_AIRCRAFT_H_
 
+#include <string>
+#include <vector>
+
 enum AC_STATUS {
   SUCCESS = 0,
   BACKEND_DOWN = 1,

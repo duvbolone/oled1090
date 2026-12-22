@@ -104,22 +104,6 @@ int main(int argc, char** argv) {
 
   auto channel = grpc::CreateChannel(host, grpc::InsecureChannelCredentials());
 
-  double max_distance = 15;
-  double adsb_check_interval = 15;
-  double qnh_check_interval = 7200;
-  set_double_arg("max-distance", &max_distance, &args);
-  set_double_arg("adsb-check-int", &adsb_check_interval, &args);
-  set_double_arg("qnh-check-int", &qnh_check_interval, &args);
-
-  double lat = 49.0097;
-  double lon = 2.5478;
-  std::string ad = "LFPG";
-  double transition_alt = 5000;
-  set_double_arg("lat", &lat, &args);
-  set_double_arg("lon", &lon, &args);
-  set_double_arg("trans-alt", &transition_alt, &args);
-  if (not args["ad"].empty()) ad = args["ad"];
-
   std::string backend_name = "readsb";
   if (not args["backend"].empty()) backend_name = args["backend"];
 
@@ -140,6 +124,61 @@ int main(int argc, char** argv) {
     std::cout << "Using https://adsb.fi/ as the backend." << std::endl;
   } else {
     std::cerr << "ERROR: unknown backend '" << backend_name << "'."
+              << std::endl;
+    return 1;
+  }
+
+  double max_distance = 15;
+  double adsb_check_interval = 15;
+  double qnh_check_interval = 7200;
+  set_double_arg("max-distance", &max_distance, &args);
+  set_double_arg("adsb-check-int", &adsb_check_interval, &args);
+  set_double_arg("qnh-check-int", &qnh_check_interval, &args);
+  if (max_distance < 1 || max_distance > 50) {
+    std::cerr << "ERROR: maximum distance provided is out of range: 1 - 50"
+              << std::endl;
+    return 1;
+  }
+  if (backend->should_limit && adsb_check_interval < 10) {
+    std::cerr << "ERROR: ADS-B check interval is too low (< 10s) for a limited "
+                 "backend"
+              << std::endl;
+    return 1;
+  } else if (adsb_check_interval < 5) {
+    std::cout << "WARNING: ADS-B check interval is lower than 5 seconds. Are "
+                 "you sure that isn't too fast?"
+              << std::endl;
+  }
+  if (qnh_check_interval < 1800) {
+    std::cerr << "ERROR: QNH check interval is lower than 30 minutes."
+              << std::endl;
+    return 1;
+  }
+
+  double lat = 49.0097;
+  double lon = 2.5478;
+  std::string ad = "LFPG";
+  double transition_alt = 5000;
+  set_double_arg("lat", &lat, &args);
+  set_double_arg("lon", &lon, &args);
+  set_double_arg("trans-alt", &transition_alt, &args);
+  if (not args["ad"].empty()) ad = args["ad"];
+
+  if (lat < -90 || lat > 90) {
+    std::cerr << "ERROR: invalid latitude" << std::endl;
+    return 1;
+  }
+  if (lon < -180 || lon > 180) {
+    std::cerr << "ERROR: invalid longitude" << std::endl;
+    return 1;
+  }
+  if (ad.length() != 4) {
+    std::cerr << "ERROR: invalid aerodrome, should be a 4-letter ICAO code."
+              << std::endl;
+    return 1;
+  }
+  if (transition_alt < 0) {
+    std::cerr << "ERROR: invalid transition altitude, should be positive."
               << std::endl;
     return 1;
   }
@@ -195,7 +234,7 @@ int main(int argc, char** argv) {
                    "&format=json"),
           cpr::Timeout(5000));
       if (metar.elapsed > 5) {
-        std::cerr << "Can't update QNH: aviationweather.gov unreachable."
+        std::cerr << "ERROR: can't update QNH, aviationweather.gov is unreachable (timeout of 5s exceeded)."
                   << std::endl;
       } else {
         try {
@@ -206,8 +245,8 @@ int main(int argc, char** argv) {
           last_qnh_update = now;
 
           std::cout << "QNH updated: " << qnh << std::endl;
-        } catch (...) {
-          std::cerr << "Can't update QNH: exception occured." << std::endl;
+        } catch (const std::exception &ex) {
+          std::cerr << "ERROR: can't update QNH, exception occured: " << ex.what() << std::endl;
         }
       }
     }
@@ -243,7 +282,7 @@ int main(int argc, char** argv) {
     grpc::Status status = stub->Event(&context, event, &response);
 
     if (!status.ok()) {
-      std::cerr << "RPC failed: " << status.error_message() << std::endl;
+      std::cerr << "ERROR: RPC failed: " << status.error_message() << std::endl;
       return 1;
     }
   }
