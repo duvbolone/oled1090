@@ -234,7 +234,8 @@ int main(int argc, char** argv) {
                    "&format=json"),
           cpr::Timeout(5000));
       if (metar.elapsed > 5) {
-        std::cerr << "ERROR: can't update QNH, aviationweather.gov is unreachable (timeout of 5s exceeded)."
+        std::cerr << "ERROR: can't update QNH, aviationweather.gov is "
+                     "unreachable (timeout of 5s exceeded)."
                   << std::endl;
       } else {
         try {
@@ -245,8 +246,9 @@ int main(int argc, char** argv) {
           last_qnh_update = now;
 
           std::cout << "QNH updated: " << qnh << std::endl;
-        } catch (const std::exception &ex) {
-          std::cerr << "ERROR: can't update QNH, exception occured: " << ex.what() << std::endl;
+        } catch (const std::exception& ex) {
+          std::cerr << "ERROR: can't update QNH, exception occured: "
+                    << ex.what() << std::endl;
         }
       }
     }
