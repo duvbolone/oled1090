@@ -1,6 +1,6 @@
 #ifndef SRC_BACKENDS_READSB_H_
 #define SRC_BACKENDS_READSB_H_
-#include "aircraft.h"
+#include "backend.h"
 
 class ReadsbBackend : public Backend {
  public:
