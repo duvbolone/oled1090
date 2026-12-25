@@ -1,6 +1,9 @@
 import json
 import requests
 import gzip
+import sys
+
+ac_stats = "--stats" in sys.argv
 
 r = requests.get("https://downloads.adsbexchange.com/downloads/basic-ac-db.json.gz", stream=True)
 dbf = gzip.open(r.raw)
@@ -27,8 +30,13 @@ for i, line in enumerate(dbf.readlines()):
         continue
 
     t = decoded["icaotype"]
+    if ac_stats:
+        if ac_types.get(t):
+            ac_types[t] += 1
+        else:
+            ac_types[t] = 1
    
-    if t in ["GLID", "ZZZZ", "BALL", "ULAC", "DRON", "GND"]:
+    if t in ["GLID", "GLIM", "ZZZZ", "BALL", "ULAC", "DRON", "GND", "TWR"]:
         useless += 1
         continue
  
@@ -42,6 +50,9 @@ dbf.close()
 with open("aircraft_types.json", "w") as f:
     f.write(json.dumps(db))
 
+ac_types_s = list()
+if ac_stats:
+    ac_types_s = sorted(ac_types.keys(), key=lambda x: ac_types[x], reverse=True)
 
 def handle_number(n):
     s = str()
@@ -64,3 +75,10 @@ print(f"| {handle_number(invalid)} were invalid")
 print(f"| {handle_number(missing)} had missing data")
 print(f"| {handle_number(useless)} had useless data")
 print(f"| {handle_number(dupes)} were duplicates")
+
+if ac_stats:
+    print()
+    print("== Aircraft Type Stats ==")
+    print(f"- {len(ac_types_s)} different aircraft types are included, witht the exception of the 'useless' ones.")
+    print(f"- The top 5 most common aircraft types are:")
+    print('\n'.join([f"\t{i+1}. \033[1m{t}\033[0m ({ac_types[t]})" for i,t in enumerate(ac_types_s[:5])]))
