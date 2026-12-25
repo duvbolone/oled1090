@@ -60,8 +60,7 @@ skipped = missing + invalid + useless + dupes
 print(f"{handle_number(total)} processed in total, of which ...")
 print(f"- {handle_number(total - skipped)} were added; and")
 print(f"- {handle_number(skipped)} were skipped because ...")
-print(f"| {handle_number(invalid)} where invalid")
+print(f"| {handle_number(invalid)} were invalid")
 print(f"| {handle_number(missing)} had missing data")
 print(f"| {handle_number(useless)} had useless data")
-print(f"| {handle_number(dupes)} where duplicates")
-
+print(f"| {handle_number(dupes)} were duplicates")

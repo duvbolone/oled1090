@@ -27,7 +27,8 @@ struct Aircraft {
 
 class Backend {
  protected:
-  void json_loop(nlohmann::json &aircraft, std::vector<Aircraft> *nearest_aircraft);
+  void json_loop(nlohmann::json& aircraft,
+                 std::vector<Aircraft>* nearest_aircraft);
 
  public:
   std::string name = "";

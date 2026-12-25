@@ -1,14 +1,15 @@
 #include "backend.h"
 
-#include <iostream>
 #include <fstream>
+#include <iostream>
 
-#include "nlohmann/json.hpp"
 #include "earth.h"
+#include "nlohmann/json.hpp"
 
 using json = nlohmann::json;
 
-void Backend::json_loop(json &aircraft, std::vector<Aircraft> *nearest_aircraft) {
+void Backend::json_loop(json& aircraft,
+                        std::vector<Aircraft>* nearest_aircraft) {
   for (json ac : aircraft) {
     Aircraft new_ac;
     try {
@@ -56,8 +57,8 @@ void Backend::json_loop(json &aircraft, std::vector<Aircraft> *nearest_aircraft)
     } catch (const std::exception& ex) {
       std::string addr = "unknown ICAO address";
       if (ac["hex"].is_string()) addr = ac["hex"];
-      std::cerr << "ERROR from " << this->name << " (" << addr << "): " << ex.what()
-                << std::endl;
+      std::cerr << "ERROR from " << this->name << " (" << addr
+                << "): " << ex.what() << std::endl;
     }
   }
 }
