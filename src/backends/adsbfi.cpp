@@ -31,7 +31,7 @@ AC_STATUS AdsbfiBackend::get_nearest_ac(std::vector<Aircraft>* nearest_ac) {
   cpr::Response r = cpr::Get(cpr::Url(url.str()), cpr::Timeout(3000));
   if (r.status_code != 200) {
     std::cout << "WARNING from adsbfi: invalid request (status code"
-              << r.status_code << "), waiting and trying again, try" << tries
+              << r.status_code << "), waiting and trying again, try " << tries + 1
               << " of 3" << std::endl;
     last_req_invalid = true;
     return BACKEND_DOWN;
@@ -39,6 +39,8 @@ AC_STATUS AdsbfiBackend::get_nearest_ac(std::vector<Aircraft>* nearest_ac) {
     std::cout << "WARNING from adsbfi: timeout (3s) exceeded" << std::endl;
     return BACKEND_DOWN;
   } else {
+    if (last_req_invalid)
+      std::cout << "adsbfi issue resolved" << std::endl;
     last_req_invalid = false;
     tries = 0;
   }
