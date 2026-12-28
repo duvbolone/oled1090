@@ -1,5 +1,6 @@
 # oled1090
 Shows the aircraft closest to you on your SteelSeries OLED screen through [OmniLED](https://github.com/llMBQll/OmniLED/).
+![Example Image](example.jpg)
 
 ## Usage
 The following command line arguments can be passed to the program, for example in [`applications.lua`](omniled/applications.lua). **All arguments are in the form of `--key=value`.**
