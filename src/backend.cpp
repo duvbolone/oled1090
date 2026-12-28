@@ -49,6 +49,12 @@ void Backend::json_loop(json& aircraft,
         new_ac.callsign = "N/A";
       }
 
+      if (provides_types) {
+        if (ac["t"].is_string()) {
+          new_ac.icao_type = ac["t"];
+        }
+      }
+      
       if (ac["gs"].is_number()) {
         new_ac.gs = ac["gs"];
       }
@@ -90,17 +96,19 @@ AC_STATUS get_aircraft(Aircraft* aircraft, Backend* backend,
   }
   *aircraft = nearest_ac[most_close];
   aircraft->status = SUCCESS;
-  std::ifstream types_f(ac_types_path);
-  if (types_f.good()) {
-    try {
-      json types = json::parse(types_f);
-      aircraft->icao_type = types[nearest_ac[most_close].hex];
-    } catch (const std::exception& ex) {
-      std::cerr << "ERROR when getting aircraft type for " << nearest_ac[most_close].hex << ": " << ex.what()
-                << std::endl;
+  if (aircraft->icao_type.empty()) {
+    std::ifstream types_f(ac_types_path);
+    if (types_f.good()) {
+      try {
+        json types = json::parse(types_f);
+        aircraft->icao_type = types[nearest_ac[most_close].hex];
+      } catch (const std::exception& ex) {
+        std::cerr << "ERROR when getting aircraft type for " << nearest_ac[most_close].hex << ": " << ex.what()
+                  << std::endl;
+      }
     }
+    types_f.close();
   }
-  types_f.close();
 
   return SUCCESS;
 }

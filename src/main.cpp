@@ -120,6 +120,7 @@ int main(int argc, char** argv) {
   } else if (backend_name == "adsbfi") {
     backend = std::make_unique<AdsbfiBackend>();
     backend->should_limit = true;
+    backend->provides_types = true;
 
     std::cout << "Using https://adsb.fi/ as the backend." << std::endl;
   } else {
@@ -190,7 +191,7 @@ int main(int argc, char** argv) {
   std::string ac_types_path;
   if (not args["ac-types-path"].empty()) {
     ac_types_path = args["ac-types-path"];
-  } else {
+  } else if (!backend->provides_types) {
     std::cout
         << "WARNING: no --ac-types-path passed, will not show aircraft types."
         << std::endl;

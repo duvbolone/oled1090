@@ -31,6 +31,7 @@ Uses [adsb.fi](https://adsb.fi)'s opendata API for aircraft data. Please read th
 
 ## Aircraft database
 The database is sourced from ADS-B Exchange. It can be downloaded [here](https://downloads.adsbexchange.com/downloads/basic-ac-db.json.gz). [`create_database.py`](create_database.py) can be used to create the required `aircraft_types.json`.
+This is not required when using a backend that provides aircraft data, like `adsbfi`.
 
 ## OmniLED recommended configuration
 See [omniled](omniled) for the files in OmniLED's config directory. Obviously adapt them to the actual device you have and the command line arguments you want.
