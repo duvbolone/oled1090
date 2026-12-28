@@ -1,8 +1,10 @@
-#ifndef SRC_AIRCRAFT_H_
-#define SRC_AIRCRAFT_H_
+#ifndef SRC_BACKEND_H_
+#define SRC_BACKEND_H_
 
 #include <string>
 #include <vector>
+
+#include "nlohmann/json.hpp"
 
 enum AC_STATUS {
   SUCCESS = 0,
@@ -24,7 +26,12 @@ struct Aircraft {
 };
 
 class Backend {
+ protected:
+  void json_loop(nlohmann::json& aircraft,
+                 std::vector<Aircraft>* nearest_aircraft);
+
  public:
+  std::string name = "";
   std::string path = "";
   double ref_lat = 0;
   double ref_lon = 0;
@@ -38,4 +45,5 @@ class Backend {
 
 AC_STATUS get_aircraft(Aircraft* aircraft, Backend* backend,
                        const std::string ac_types_path);
+
 #endif

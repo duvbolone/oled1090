@@ -1,6 +1,6 @@
 #ifndef __ADSBFI_H__
 #define __ADSBFI_H__
-#include "aircraft.h"
+#include "backend.h"
 
 class AdsbfiBackend : public Backend {
  private:
