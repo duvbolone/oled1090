@@ -10,16 +10,17 @@
 
 using json = nlohmann::json;
 
-AC_STATUS ReadsbApiBackend::get_nearest_ac(std::vector<Aircraft>* nearest_ac) {
+AC_STATUS ReadsbApiBackend::get_nearest_ac(std::vector<Aircraft> *nearest_ac) {
   if (last_req_invalid) {
     tries += 1;
   }
 
-  if (tries >= 3) return BACKEND_DOWN;
+  if (tries >= 3)
+    return BACKEND_DOWN;
 
   float lat = std::round(ref_lat * 100) / 100;
   float lon = std::round(ref_lon * 100) / 100;
-  float dist = std::ceil(threshold_km / 1.852);  // dist has to be in NM.
+  float dist = std::ceil(threshold_km / 1.852); // dist has to be in NM.
   // http://$HOST/api/v3/lat/$lat/lon/$lon/dist/$dist
   std::stringstream url;
   url << "http://";
@@ -31,14 +32,17 @@ AC_STATUS ReadsbApiBackend::get_nearest_ac(std::vector<Aircraft>* nearest_ac) {
   url << ",";
   url << dist;
   cpr::Response r = cpr::Get(cpr::Url(url.str()), cpr::Timeout(3000));
-  if (r.status_code != 200) {
-    std::cout << "WARNING from readsb-api: invalid request (status code"
-              << r.status_code << "), waiting and trying again, try " << tries + 1
-              << " of 3" << std::endl;
+  if (r.elapsed > 3) {
+    std::cout << "WARNING from readsb-api: timeout (3s) exceeded, waiting and "
+                 "trying again, try "
+              << tries + 1 << " of 3" << std::endl;
     last_req_invalid = true;
     return BACKEND_DOWN;
-  } else if (r.elapsed > 3) {
-    std::cout << "WARNING from readsb-api: timeout (3s) exceeded" << std::endl;
+  } else if (r.status_code != 200) {
+    std::cout << "WARNING from readsb-api: invalid request (status code"
+              << r.status_code << "), waiting and trying again, try "
+              << tries + 1 << " of 3" << std::endl;
+    last_req_invalid = true;
     return BACKEND_DOWN;
   } else {
     if (last_req_invalid)
@@ -50,7 +54,7 @@ AC_STATUS ReadsbApiBackend::get_nearest_ac(std::vector<Aircraft>* nearest_ac) {
   json aircraft;
   try {
     aircraft = json::parse(r.text);
-  } catch (const std::exception& ex) {
+  } catch (const std::exception &ex) {
     std::cerr << "ERROR from readsb-api: exception occured: " << ex.what()
               << std::endl;
   }
