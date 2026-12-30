@@ -26,25 +26,25 @@ struct Aircraft {
 };
 
 class Backend {
- protected:
-  void json_loop(nlohmann::json& aircraft,
-                 std::vector<Aircraft>* nearest_aircraft);
+protected:
+  void json_loop(nlohmann::json &aircraft,
+                 std::vector<Aircraft> *nearest_aircraft);
 
- public:
+public:
   std::string name = "";
-  std::string path = "";
+  std::string input = "";
   double ref_lat = 0;
   double ref_lon = 0;
   double threshold_km = 10;
   bool should_limit = false;
   bool provides_types = false;
 
-  virtual AC_STATUS get_nearest_ac(std::vector<Aircraft>* nearest_ac) = 0;
+  virtual AC_STATUS get_nearest_ac(std::vector<Aircraft> *nearest_ac) = 0;
 
   virtual ~Backend() = default;
 };
 
-AC_STATUS get_aircraft(Aircraft* aircraft, Aircraft* previous_aircraft, Backend* backend,
-                       const std::string ac_types_path);
+AC_STATUS get_aircraft(Aircraft *aircraft, Aircraft *previous_aircraft,
+                       Backend *backend, const std::string ac_types_path);
 
 #endif

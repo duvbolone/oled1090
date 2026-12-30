@@ -1,4 +1,4 @@
-#include "readsb.h"
+#include "readsb-file.h"
 
 #include <fstream>
 
@@ -7,10 +7,10 @@
 
 using json = nlohmann::json;
 
-AC_STATUS ReadsbBackend::get_nearest_ac(std::vector<Aircraft>* nearest_ac) {
-  std::ifstream f(path);
+AC_STATUS ReadsbFileBackend::get_nearest_ac(std::vector<Aircraft>* nearest_ac) {
+  std::ifstream f(input);
   if (!f.good()) {
-    std::cerr << "ERROR from readsb: file stream is bad for " << path
+    std::cerr << "ERROR from readsb-file: file stream is bad for " << input
               << std::endl;
     return BACKEND_DOWN;
   }
@@ -24,11 +24,11 @@ AC_STATUS ReadsbBackend::get_nearest_ac(std::vector<Aircraft>* nearest_ac) {
     std::cerr << "ERROR from readsb aircraft.json: " << ex.what() << std::endl;
     return BACKEND_DOWN;
   } catch (...) {
-    pfd::message("readsb aircraft.json error",
+    pfd::message("readsb-file aircraft.json error",
                  "Unknown exception occured, even though it should have been "
                  "caught. Hmmm.",
                  pfd::choice::ok, pfd::icon::error);
-    std::cerr << "ERROR from readsb aircraft.json: Unknown exception occured."
+    std::cerr << "ERROR from readsb-file aircraft.json: Unknown exception occured."
               << std::endl;
     return BACKEND_DOWN;
   }

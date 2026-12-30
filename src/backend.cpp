@@ -8,6 +8,8 @@
 
 using json = nlohmann::json;
 
+std::ifstream types_f;
+
 void Backend::json_loop(json &aircraft,
                         std::vector<Aircraft> *nearest_aircraft) {
   for (json ac : aircraft) {
@@ -85,35 +87,45 @@ AC_STATUS get_aircraft(Aircraft *aircraft, Aircraft *previous_aircraft,
     return NO_AIRCRAFT_FOUND;
   }
 
-  int most_close = 0;
-  double close_distance = backend->threshold_km + 1;
-  int i = 0;
-  for (Aircraft ac : nearest_ac) {
-    if (ac.distance < close_distance) {
-      most_close = i;
-      close_distance = ac.distance;
-    }
+  if (nearest_ac.size() > 1) {
+    int most_close = 0;
+    double close_distance = backend->threshold_km + 1;
+    int i = 0;
+    for (Aircraft ac : nearest_ac) {
+      if (ac.distance < close_distance) {
+        most_close = i;
+        close_distance = ac.distance;
+      }
 
-    i++;
+      i++;
+    }
+    *aircraft = nearest_ac[most_close];
+  } else {
+    *aircraft = nearest_ac[0];
   }
-  *aircraft = nearest_ac[most_close];
   aircraft->status = SUCCESS;
   if (aircraft->hex != previous_aircraft->hex) {
     if (aircraft->icao_type.empty()) {
-      std::ifstream types_f(ac_types_path);
+      if (!types_f.is_open()) {
+        types_f.open(ac_types_path);
+      }
       if (types_f.good()) {
         try {
           json types = json::parse(types_f);
-          aircraft->icao_type = types[nearest_ac[most_close].hex];
+          aircraft->icao_type = types[aircraft->hex];
         } catch (const std::exception &ex) {
           std::cerr << "ERROR when getting aircraft type for "
-                    << nearest_ac[most_close].hex << ": " << ex.what()
+                    << aircraft->hex << ": " << ex.what()
                     << std::endl;
         }
-      }
-      types_f.close();
+        types_f.close();
+      } else {
+        types_f.close();
+      } 
     }
   }
+
+  *previous_aircraft = *aircraft;
 
   return SUCCESS;
 }

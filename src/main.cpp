@@ -9,13 +9,14 @@
 
 #include "backend.h"
 #include "backends/adsbfi.h"
-#include "backends/readsb.h"
+#include "backends/readsb-api.h"
+#include "backends/readsb-file.h"
 #include "nlohmann/json.hpp"
 #include "plugin.grpc.pb.h"
 
 using json = nlohmann::json;
 
-void set_display(plugin::EventData* event, Aircraft ac, int qnh = 1013,
+void set_display(plugin::EventData *event, Aircraft ac, int qnh = 1013,
                  bool show_speed = false, double trans_alt = 5000) {
   plugin::Field cs_field;
   plugin::Field type_field;
@@ -50,8 +51,8 @@ void set_display(plugin::EventData* event, Aircraft ac, int qnh = 1013,
   (*event->mutable_fields()->mutable_items())["distance"] = dis_field;
 }
 
-void fill_umap(std::unordered_map<std::string, std::string>* map, int argc,
-               char** argv) {
+void fill_umap(std::unordered_map<std::string, std::string> *map, int argc,
+               char **argv) {
   for (int i = 1; i < argc; i++) {
     std::string arg = argv[i];
     if (arg.length() <= 2) {
@@ -80,8 +81,8 @@ void fill_umap(std::unordered_map<std::string, std::string>* map, int argc,
   }
 }
 
-void set_double_arg(const std::string arg, double* var,
-                    std::unordered_map<std::string, std::string>* args) {
+void set_double_arg(const std::string arg, double *var,
+                    std::unordered_map<std::string, std::string> *args) {
   if (not(*args)[arg].empty()) {
     try {
       *var = std::stod((*args)[arg]);
@@ -92,7 +93,7 @@ void set_double_arg(const std::string arg, double* var,
   }
 }
 
-int main(int argc, char** argv) {
+int main(int argc, char **argv) {
   std::unordered_map<std::string, std::string> args;
   fill_umap(&args, argc, argv);
 
@@ -104,18 +105,32 @@ int main(int argc, char** argv) {
 
   auto channel = grpc::CreateChannel(host, grpc::InsecureChannelCredentials());
 
-  std::string backend_name = "readsb";
-  if (not args["backend"].empty()) backend_name = args["backend"];
+  std::string backend_name = "adsbfi";
+  if (not args["backend"].empty())
+    backend_name = args["backend"];
 
   std::unique_ptr<Backend> backend;
-  if (backend_name == "readsb") {
-    backend = std::make_unique<ReadsbBackend>();
-    if (not args["readsb-path"].empty()) {
-      backend->path = args["readsb-path"];
+  if (backend_name == "readsb-file") {
+    backend = std::make_unique<ReadsbFileBackend>();
+    if (not args["readsb-file-path"].empty()) {
+      backend->input = args["readsb-path"];
     } else {
-      backend->path = "/run/readsb/aircraft.json";
+      backend->input = "/run/readsb/aircraft.json";
     }
-    std::cout << "Using readsb (" << backend->path << ") as the backend."
+    std::cout << "Using readsb-file (" << backend->input << ") as the backend."
+              << std::endl;
+  } else if (backend_name == "readsb-api") {
+    backend = std::make_unique<ReadsbApiBackend>();
+    if (not args["readsb-api-host"].empty()) {
+      backend->input = args["readsb-api-host"];
+    } else {
+      std::cerr << "ERROR: no host provided for the readsb API. A host is for "
+                   "example 'localhost:8042' if readsb is hosted on this "
+                   "computer and '--net-api-port 8042' was passed to readsb."
+                << std::endl;
+      return 1;
+    }
+    std::cout << "Using readsb-api (" << backend->input << ") as the backend."
               << std::endl;
   } else if (backend_name == "adsbfi") {
     backend = std::make_unique<AdsbfiBackend>();
@@ -163,7 +178,8 @@ int main(int argc, char** argv) {
   set_double_arg("lat", &lat, &args);
   set_double_arg("lon", &lon, &args);
   set_double_arg("trans-alt", &transition_alt, &args);
-  if (not args["ad"].empty()) ad = args["ad"];
+  if (not args["ad"].empty())
+    ad = args["ad"];
 
   if (lat < -90 || lat > 90) {
     std::cerr << "ERROR: invalid latitude" << std::endl;
@@ -221,7 +237,8 @@ int main(int argc, char** argv) {
 
     if (now - last_adsb_check >= adsb_check_interval ||
         (now - last_adsb_check >= 1 && is_tracking)) {
-      std::thread t(get_aircraft, &ac, &previous_aircraft, backend.get(), ac_types_path);
+      std::thread t(get_aircraft, &ac, &previous_aircraft, backend.get(),
+                    ac_types_path);
       while (ac.status == UNKNOWN) {
         std::this_thread::sleep_for(std::chrono::seconds(1));
       }
@@ -249,7 +266,7 @@ int main(int argc, char** argv) {
           last_qnh_update = now;
 
           std::cout << "QNH updated: " << qnh << std::endl;
-        } catch (const std::exception& ex) {
+        } catch (const std::exception &ex) {
           std::cerr << "ERROR: can't update QNH, exception occured: "
                     << ex.what() << std::endl;
         }
@@ -270,7 +287,8 @@ int main(int argc, char** argv) {
       if (ac.status == BACKEND_DOWN) {
         timeout = std::chrono::seconds(60);
       } else {
-        timeout = std::chrono::seconds(static_cast<int>(adsb_check_interval) - 1);
+        timeout =
+            std::chrono::seconds(static_cast<int>(adsb_check_interval) - 1);
       }
       is_tracking = false;
 
