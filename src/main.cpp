@@ -210,6 +210,7 @@ int main(int argc, char** argv) {
   std::time_t last_adsb_check = 0;
   bool is_tracking = false;
   bool show_speed = false;
+  Aircraft previous_aircraft;
 
   while (true) {
     std::this_thread::sleep_for(timeout);
@@ -220,8 +221,9 @@ int main(int argc, char** argv) {
 
     if (now - last_adsb_check >= adsb_check_interval ||
         (now - last_adsb_check >= 1 && is_tracking)) {
-      std::thread t(get_aircraft, &ac, backend.get(), ac_types_path);
+      std::thread t(get_aircraft, &ac, &previous_aircraft, backend.get(), ac_types_path);
       while (ac.status == UNKNOWN) {
+        std::this_thread::sleep_for(std::chrono::seconds(1));
       }
       t.join();
       show_speed = !show_speed;
@@ -265,7 +267,11 @@ int main(int argc, char** argv) {
       is_tracking = true;
     } else {
       clear_field.set_f_bool(true);
-      timeout = std::chrono::seconds(static_cast<int>(adsb_check_interval) - 1);
+      if (ac.status == BACKEND_DOWN) {
+        timeout = std::chrono::seconds(60);
+      } else {
+        timeout = std::chrono::seconds(static_cast<int>(adsb_check_interval) - 1);
+      }
       is_tracking = false;
 
       // all fields have to be set for OmniLED to handle

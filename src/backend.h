@@ -44,7 +44,7 @@ class Backend {
   virtual ~Backend() = default;
 };
 
-AC_STATUS get_aircraft(Aircraft* aircraft, Backend* backend,
+AC_STATUS get_aircraft(Aircraft* aircraft, Aircraft* previous_aircraft, Backend* backend,
                        const std::string ac_types_path);
 
 #endif
