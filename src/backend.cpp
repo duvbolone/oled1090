@@ -104,8 +104,8 @@ AC_STATUS get_aircraft(Aircraft *aircraft, Aircraft *previous_aircraft,
     *aircraft = nearest_ac[0];
   }
   aircraft->status = SUCCESS;
-  if (aircraft->hex != previous_aircraft->hex) {
-    if (aircraft->icao_type.empty()) {
+  if (aircraft->icao_type.empty()) {
+    if (aircraft->hex != previous_aircraft->hex) {
       if (!types_f.is_open()) {
         types_f.open(ac_types_path);
       }
@@ -114,14 +114,15 @@ AC_STATUS get_aircraft(Aircraft *aircraft, Aircraft *previous_aircraft,
           json types = json::parse(types_f);
           aircraft->icao_type = types[aircraft->hex];
         } catch (const std::exception &ex) {
-          std::cerr << "ERROR when getting aircraft type for "
-                    << aircraft->hex << ": " << ex.what()
-                    << std::endl;
+          std::cerr << "ERROR when getting aircraft type for " << aircraft->hex
+                    << ": " << ex.what() << std::endl;
         }
         types_f.close();
       } else {
         types_f.close();
-      } 
+      }
+    } else {
+      aircraft->icao_type = previous_aircraft->icao_type;
     }
   }
 
