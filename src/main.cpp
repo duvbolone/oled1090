@@ -7,6 +7,7 @@
 #include <string>
 #include <thread>
 
+#include "args.hxx"
 #include "backend.h"
 #include "backends/adsbfi.h"
 #include "backends/readsb-api.h"
@@ -51,54 +52,82 @@ void set_display(plugin::EventData *event, Aircraft ac, int qnh = 1013,
   (*event->mutable_fields()->mutable_items())["distance"] = dis_field;
 }
 
-void fill_umap(std::unordered_map<std::string, std::string> *map, int argc,
-               char **argv) {
-  for (int i = 1; i < argc; i++) {
-    std::string arg = argv[i];
-    if (arg.length() <= 2) {
-      continue;
-    }
-    if (arg[0] != '-' && arg[1] != '-') {
-      continue;
-    }
-
-    std::string name;
-    std::string value;
-    bool reading_value = false;
-    for (long unsigned int j = 2; j < arg.length(); j++) {
-      if (arg[j] == '=') {
-        reading_value = true;
-        continue;
-      }
-
-      if (reading_value)
-        value += arg[j];
-      else
-        name += arg[j];
-    }
-
-    (*map)[name] = value;
-  }
-}
-
-void set_double_arg(const std::string arg, double *var,
-                    std::unordered_map<std::string, std::string> *args) {
-  if (not(*args)[arg].empty()) {
-    try {
-      *var = std::stod((*args)[arg]);
-    } catch (std::exception) {
-      std::cerr << "invalid " << arg << ", using default " << (*args)[arg]
-                << std::endl;
-    }
-  }
-}
-
 int main(int argc, char **argv) {
-  std::unordered_map<std::string, std::string> args;
-  fill_umap(&args, argc, argv);
+  args::ArgumentParser parser(
+      "Show nearby aircraft on your SteelSeries OLED display.");
+  args::HelpFlag help(parser, "help", "Display this help message.",
+                      {'h', "help"});
+  args::ValueFlag<std::string> host_a(parser, "host",
+                                      "Where OmniLED is listening.", {"host"}, args::Options::Required);
+  args::ValueFlag<std::string> backend_a(
+      parser, "backend", "The backend to use to fetch aircraft.",
+      {"backend"}, "adsbfi");
+  args::Group readsb(parser, "Readsb (API & file)");
+  args::ValueFlag<std::string> readsb_file_path(
+      readsb, "readsb-file-path", "The path to the `aircraft.json` file.",
+      {"readsb-file-path"});
+  args::ValueFlag<std::string> readsb_api_host(
+      readsb, "readsb-api-host",
+      "Where the API is listening (e.g. `localhost:8042`).",
+      {"readsb-api-host"}, "/run/readsb/aircraft.json");
+  args::ValueFlag<double> max_distance_a(
+      parser, "max-distance",
+      "Maximum distance of aircraft in kilometres for it to be considered "
+      "\"close\".",
+      {"max-distance", "maximum-distance"}, 15);
+  args::ValueFlag<double> adsb_check_interval_a(
+      parser, "adsb-check-interval",
+      "How long to wait in seconds before checking the backend again.",
+      {"adsb-check-int", "adsb-check-interval"}, 15);
+  args::ValueFlag<double> qnh_check_interval_a(
+      parser, "qnh-check-interval",
+      "How long to wait in seconds before refreshing the "
+      "[QNH](https://en.wikipedia.org/wiki/QNH)-value.",
+      {"qnh-check-int", "qnh-check-interval"}, 7200);
+  args::ValueFlag<double> lat_a(
+      parser, "latitude",
+      "The latitude part of your location, decimal degrees.",
+      {"lat", "latitude"}, 49.0097);
+  args::ValueFlag<double> lon_a(
+      parser, "longitude",
+      "The longitude part of your location, decimal degrees.",
+      {"lon", "longitude"}, 2.5478);
+  args::ValueFlag<std::string> aerodrome(
+      parser, "aerodrome",
+      "The 4-letter ICAO code of the airport closest to you (must have a METAR "
+      "station on "
+      "[aviationweather.gov](https://aviationweather.gov/data/metar/)).",
+      {"ad", "aerodrome"}, "LFPG");
+  args::ValueFlag<int> transition_alt_a(
+      parser, "transition-altitude",
+      "The [transition "
+      "altitude](https://en.wikipedia.org/wiki/"
+      "Flight_level#Transition_altitude) at your location in feet.",
+      {"trans-alt", "trans-altitude", "transition-altitude"}, 5000);
+  args::ValueFlag<std::string> ac_types_path_a(
+      parser, "ac-types-path",
+      "The path to the `aircraft-types.json` file, see README.md",
+      {"ac-types-path", "aircraft-types-path"});
 
-  std::string host = args["host"];
-  if (host.empty()) {
+  try {
+    parser.ParseCLI(argc, argv);
+  } catch (args::Help) {
+    std::cout << parser;
+    return 0;
+  } catch (args::ParseError e) {
+    std::cerr << e.what() << std::endl;
+    std::cerr << parser;
+    return 1;
+  } catch (args::ValidationError e) {
+    std::cerr << e.what() << std::endl;
+    std::cerr << parser;
+    return 1;
+  }
+
+  std::string host;
+  if (host_a) {
+    host = args::get(host_a);
+  } else {
     std::cerr << "ERROR: --host=HOST is required." << std::endl;
     return 1;
   }
@@ -106,23 +135,19 @@ int main(int argc, char **argv) {
   auto channel = grpc::CreateChannel(host, grpc::InsecureChannelCredentials());
 
   std::string backend_name = "adsbfi";
-  if (not args["backend"].empty())
-    backend_name = args["backend"];
+  if (backend_a)
+    backend_name = args::get(backend_a);
 
   std::unique_ptr<Backend> backend;
   if (backend_name == "readsb-file") {
     backend = std::make_unique<ReadsbFileBackend>();
-    if (not args["readsb-file-path"].empty()) {
-      backend->input = args["readsb-path"];
-    } else {
-      backend->input = "/run/readsb/aircraft.json";
-    }
+    backend->input = args::get(readsb_file_path);
     std::cout << "Using readsb-file (" << backend->input << ") as the backend."
               << std::endl;
   } else if (backend_name == "readsb-api") {
     backend = std::make_unique<ReadsbApiBackend>();
-    if (not args["readsb-api-host"].empty()) {
-      backend->input = args["readsb-api-host"];
+    if (readsb_api_host) {
+      backend->input = args::get(readsb_api_host);
     } else {
       std::cerr << "ERROR: no host provided for the readsb API. A host is for "
                    "example 'localhost:8042' if readsb is hosted on this "
@@ -144,12 +169,9 @@ int main(int argc, char **argv) {
     return 1;
   }
 
-  double max_distance = 15;
-  double adsb_check_interval = 15;
-  double qnh_check_interval = 7200;
-  set_double_arg("max-distance", &max_distance, &args);
-  set_double_arg("adsb-check-int", &adsb_check_interval, &args);
-  set_double_arg("qnh-check-int", &qnh_check_interval, &args);
+  double max_distance = args::get(max_distance_a);
+  double adsb_check_interval = args::get(adsb_check_interval_a);
+  double qnh_check_interval = args::get(qnh_check_interval_a);
   if (max_distance < 1 || max_distance > 50) {
     std::cerr << "ERROR: maximum distance provided is out of range: 1 - 50"
               << std::endl;
@@ -171,15 +193,10 @@ int main(int argc, char **argv) {
     return 1;
   }
 
-  double lat = 49.0097;
-  double lon = 2.5478;
-  std::string ad = "LFPG";
-  double transition_alt = 5000;
-  set_double_arg("lat", &lat, &args);
-  set_double_arg("lon", &lon, &args);
-  set_double_arg("trans-alt", &transition_alt, &args);
-  if (not args["ad"].empty())
-    ad = args["ad"];
+  double lat = args::get(lat_a);
+  double lon = args::get(lon_a);
+  std::string ad = args::get(aerodrome);
+  int transition_alt = args::get(transition_alt_a);
 
   if (lat < -90 || lat > 90) {
     std::cerr << "ERROR: invalid latitude" << std::endl;
@@ -205,9 +222,10 @@ int main(int argc, char **argv) {
   backend->threshold_km = max_distance;
 
   std::string ac_types_path;
-  if (not args["ac-types-path"].empty()) {
-    ac_types_path = args["ac-types-path"];
-  } else if (!backend->provides_types) {
+  if (ac_types_path_a) {
+    ac_types_path = args::get(ac_types_path_a);
+  }
+  else if (!backend->provides_types) {
     std::cout
         << "WARNING: no --ac-types-path passed, will not show aircraft types."
         << std::endl;

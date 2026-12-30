@@ -7,11 +7,11 @@ The following command line arguments can be passed to the program, for example i
 
 | Name     | Description             | Default |
 | -------- | ----------------------- | ------- |
-| `--host` | Where OmniLED is hosted. | None    |
+| `--host` | Where OmniLED is listening. | None    |
 | `--max-distance` | Maximum distance of aircraft in kilometres for it to be considered "close". | `15` |
 | `--adsb-check-int` | How long to wait in seconds before checking the backend again. | `15` |
 | `--qnh-check-int` | How long to wait in seconds before refreshing the [QNH](https://en.wikipedia.org/wiki/QNH)-value. | `7200` (2 hours) |
-| `--lat` | The latitude part of your location, decimaal degrees. | `49.0097` |
+| `--lat` | The latitude part of your location, decimal degrees. | `49.0097` |
 | `--lon` | The longitude part of your location, decimal degrees. | `2.5478` |
 | `--trans-alt` | The [transition altitude](https://en.wikipedia.org/wiki/Flight_level#Transition_altitude) at your location in feet. | `5000` |
 | `--ad` | The 4-letter ICAO code of the airport closest to you (must have a METAR station on [aviationweather.gov](https://aviationweather.gov/data/metar/)). | `LFPG` |
@@ -32,7 +32,7 @@ Reads aircraft data from the [`readsb` API](https://github.com/wiedehopf/readsb/
 
 | Name     | Description             | Default |
 | -------- | ----------------------- | ------- |
-| `--readsb-api-host` | Where the API is hosted (e.g. `localhost:8042`) | None |
+| `--readsb-api-host` | Where the API is listening (e.g. `localhost:8042`). | None |
 
 ### adsb.fi backend
 Uses [adsb.fi](https://adsb.fi)'s opendata API for aircraft data. Please read their terms [here](https://github.com/adsbfi/opendata/blob/main/README.md#terms).
